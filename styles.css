@@ -462,23 +462,23 @@ video {
 }
 
 .motivation {
-  border-top: 3px solid #86c9c2;
+  border-top: 1px solid var(--line);
 }
 
 .teaser + .motivation {
-  border-top-color: #86c9c2;
+  border-top-color: var(--line);
 }
 
 #method {
-  border-top: 3px solid #78b6c6;
+  border-top: 1px solid var(--line);
 }
 
 #real-world {
-  border-top: 3px solid #9bc7d3;
+  border-top: 1px solid var(--line);
 }
 
 #simulation {
-  border-top: 3px solid #b8c9df;
+  border-top: 1px solid var(--line);
 }
 
 .motivation {

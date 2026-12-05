@@ -1,0 +1,94 @@
+{
+  "groups": [
+    {
+      "id": "fire-extinguisher",
+      "title": "Fire Extinguisher (19 m)",
+      "description": "Fire Extinguisher — Safety Asset · Computer Room → Hallway",
+      "trials": [
+        {
+          "id": "fire-extinguisher"
+        }
+      ]
+    },
+    {
+      "id": "potted-plant",
+      "title": "Potted Plant (28 m)",
+      "description": "Potted Plant — Multi-Room · Computer Room · Hallway · Bathroom",
+      "trials": [
+        {
+          "id": "potted-plant"
+        }
+      ]
+    },
+    {
+      "id": "tv-meeting",
+      "title": "Display / TV (22 m)",
+      "description": "Display / TV — Long-Horizon · Hallway → Meeting Room",
+      "trials": [
+        {
+          "id": "tv-meeting"
+        }
+      ]
+    },
+    {
+      "id": "air-conditioner-meeting",
+      "title": "Air Conditioner (29 m)",
+      "description": "Air Conditioner — Facility Asset · Hallway → Meeting Room",
+      "trials": [
+        {
+          "id": "air-conditioner-meeting"
+        }
+      ]
+    },
+    {
+      "id": "pc-workshop",
+      "title": "PC (17 m)",
+      "description": "PC — Cluttered Workshop · Storage → Corridor → Workstation",
+      "trials": [
+        {
+          "id": "pc-workshop"
+        }
+      ]
+    },
+    {
+      "id": "storage-bin",
+      "title": "Storage Bin (23 m)",
+      "description": "Storage Bin — Equipment Staging · Workstation → Corridor → Storage",
+      "trials": [
+        {
+          "id": "storage-bin"
+        }
+      ]
+    },
+    {
+      "id": "chair-office",
+      "title": "Office Chair",
+      "description": "Office Chair — Multi-Room · Hallway & Bathroom → Cluttered Computer Room",
+      "trials": [
+        {
+          "id": "legacy-chair-pronav"
+        }
+      ]
+    },
+    {
+      "id": "air-conditioner-search",
+      "title": "Air conditioner",
+      "description": "Search from the hallway into the office.",
+      "trials": [
+        {
+          "id": "legacy-air-conditioner"
+        }
+      ]
+    },
+    {
+      "id": "umbrella-search",
+      "title": "Umbrella",
+      "description": "Search from the office back into the hallway.",
+      "trials": [
+        {
+          "id": "legacy-umbrella"
+        }
+      ]
+    }
+  ]
+}

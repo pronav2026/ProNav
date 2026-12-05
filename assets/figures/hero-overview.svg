@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 843" width="1536" height="843" role="img" aria-labelledby="title description">
+  <title id="title">ProNav: Room-Prior-Guided Object Navigation</title>
+  <desc id="description">Four stages of searching for a chair: initialize priors, build a room map, prioritize reachable frontiers, and verify the target across views.</desc>
+  <defs>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;fill:#202c2d}
+      .title{font-size:43px;font-weight:700;letter-spacing:-1.2px}
+      .heading{font-size:22px;font-weight:700;letter-spacing:-.35px}
+      .white{fill:#fff}
+      .b{fill:#295685}.g{fill:#306554}.a{fill:#995517}.p{fill:#644989}
+      .body{font-size:16px}.small{font-size:14px}.tiny{font-size:12px}
+      .bold{font-weight:700}.muted{fill:#50605f}.center{text-anchor:middle}
+      .blue-line{stroke:#a8bfd4}.green-line{stroke:#a8c1b4}.amber-line{stroke:#dfc199}.purple-line{stroke:#c7b5d6}
+      .outline{stroke:#536564;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+    <g id="robot">
+      <path d="M32 18V8M22 74v8m44-8v8" fill="none" stroke="#344b4c" stroke-width="4"/>
+      <circle cx="32" cy="7" r="5" fill="#344b4c"/>
+      <rect x="10" y="18" width="68" height="45" rx="17" fill="#f5f8f7" stroke="#344b4c" stroke-width="3"/>
+      <rect x="27" y="25" width="42" height="30" rx="10" fill="#20383d"/>
+      <circle cx="42" cy="40" r="4" fill="#85cddd"/><circle cx="55" cy="40" r="4" fill="#85cddd"/>
+      <rect x="12" y="62" width="64" height="16" rx="7" fill="#dbe7e3" stroke="#344b4c" stroke-width="3"/>
+      <path d="M29 71h28" stroke="#809a93" stroke-width="2"/>
+    </g>
+    <g id="chair" class="outline" fill="#e4b782">
+      <path d="M8 25 6 3h17l2 20M8 31 6 43m20-12 3 12m6-12 2 10" fill="none"/>
+      <path d="M6 3h17l2 17H8zM8 24h19l10 6-3 4H8z"/>
+    </g>
+    <g id="table" class="outline" fill="#e4b782">
+      <path d="M5 16v19m32-19v19m-24-18v13m16-13v13"/>
+      <ellipse cx="21" cy="12" rx="20" ry="9"/>
+    </g>
+    <g id="sofa" class="outline" fill="#a7bdd0">
+      <rect x="5" y="6" width="36" height="20" rx="4"/>
+      <path d="M4 18h5v7h28v-7h6v16H4zM9 34v4m28-4v4"/>
+      <path d="M23 8v15" fill="none"/>
+    </g>
+    <g id="bed" class="outline" fill="#adc9dc">
+      <path d="M4 4v34m39-21v21M4 30h39" fill="none"/>
+      <rect x="5" y="17" width="38" height="12" rx="3"/>
+      <rect x="7" y="11" width="12" height="8" rx="2" fill="#f1f5f6"/>
+    </g>
+    <g id="bath" class="outline" fill="#c1b0da">
+      <rect x="8" y="5" width="14" height="16" rx="3"/>
+      <path d="M9 20h26a13 13 0 0 1-12 13l2 7H12l3-10a12 12 0 0 1-6-10z"/>
+    </g>
+    <g id="kitchen" class="outline" fill="#d5dede">
+      <rect x="6" y="9" width="29" height="27" rx="3"/>
+      <path d="M6 18h29M12 26h17m-14 4h11" fill="none"/>
+      <circle cx="13" cy="13.5" r="1.5"/><circle cx="26" cy="13.5" r="1.5"/>
+    </g>
+    <path id="arrow" d="M0 7h22V0l15 13-15 13v-7H0z" fill="currentColor"/>
+    <g id="check"><circle r="13" fill="#2f715c"/><path d="m-6 0 4 4 8-9" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <g id="cross"><circle r="13" fill="#9b4542"/><path d="m-4-4 8 8m0-8-8 8" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></g>
+    <path id="star" d="m0-17 5 11 12 2-9 8 2 12-10-6-11 6 2-12-9-8 12-2z" fill="#ecc475" stroke="#995517" stroke-width="1.4"/>
+    <marker id="route-gray" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0l5 2.5L0 5z" fill="#7b8584"/></marker>
+    <marker id="route-amber" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0l5 2.5L0 5z" fill="#ae702f"/></marker>
+    <linearGradient id="batlow"><stop stop-color="#011959"/><stop offset=".25" stop-color="#226061"/><stop offset=".5" stop-color="#818232"/><stop offset=".75" stop-color="#f29d6c"/><stop offset="1" stop-color="#faccfa"/></linearGradient>
+  </defs>
+
+  <rect width="1536" height="843" fill="#fff"/>
+  <text x="768" y="59" class="title center">ProNav: Room-Prior-Guided Object Navigation</text>
+
+  <g id="one-shot-prior">
+    <rect x="19" y="87" width="316" height="639" rx="18" fill="#fafcfe" class="blue-line"/>
+    <circle cx="62" cy="121" r="19" fill="#295685"/>
+    <text x="62" y="128" class="heading white center">1</text>
+    <text x="94" y="128" class="heading b">Get Clues <tspan class="small">(One-shot Prior)</tspan></text>
+
+    <path d="M65 162h112a14 14 0 0 1 14 14v22a14 14 0 0 1-14 14h-33l-16 14 2-14H65a14 14 0 0 1-14-14v-22a14 14 0 0 1 14-14z" fill="#fff" stroke="#295685" stroke-width="1.5"/>
+    <text x="121" y="194" class="body bold center">Find a <tspan class="b">chair</tspan></text>
+    <use href="#robot" transform="translate(50 228) scale(1.36)"/>
+    <path d="M173 278l46-36" stroke="#819fbb" stroke-width="2.5" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <circle cx="264" cy="224" r="50" fill="#f0f5fa" class="blue-line"/>
+    <path d="M251 240c0-9-9-12-9-24a22 22 0 0 1 44 0c0 12-9 15-9 24m-26 0h26m-23 6h20m-16 6h12" fill="none" stroke="#a07538" stroke-width="2"/>
+    <text x="264" y="221" class="body bold center">LLM</text>
+
+    <rect x="31" y="359" width="281" height="242" rx="14" fill="#fff" class="blue-line"/>
+    <text x="171" y="386" class="small bold b center">Room Prior (probability)</text>
+    <g id="prior-bars">
+      <g transform="translate(0 418)">
+        <use href="#chair" transform="translate(44 -13) scale(.63)"/>
+        <text x="89" y="5" class="small">Dining Room</text><rect x="184" y="-6" width="58" height="12" rx="2" fill="#f4e8d7"/><rect x="184" y="-6" width="46" height="12" rx="2" fill="#d69a52"/><text x="253" y="5" class="small bold">0.35</text><use href="#star" transform="translate(297 0) scale(.43)"/>
+      </g>
+      <g transform="translate(0 456)">
+        <use href="#sofa" transform="translate(43 -14) scale(.68)"/>
+        <text x="89" y="5" class="small">Living Room</text><rect x="184" y="-6" width="58" height="12" rx="2" fill="#e9eeee"/><rect x="184" y="-6" width="33" height="12" rx="2" fill="#6c9a7c"/><text x="253" y="5" class="small">0.25</text>
+      </g>
+      <g transform="translate(0 494)">
+        <use href="#kitchen" transform="translate(46 -14) scale(.64)"/>
+        <text x="89" y="5" class="small">Kitchen</text><rect x="184" y="-6" width="58" height="12" rx="2" fill="#e9eeee"/><rect x="184" y="-6" width="20" height="12" rx="2" fill="#7494bb"/><text x="253" y="5" class="small">0.15</text>
+      </g>
+      <g transform="translate(0 532)">
+        <use href="#bed" transform="translate(44 -16) scale(.69)"/>
+        <text x="89" y="5" class="small">Bedroom</text><rect x="184" y="-6" width="58" height="12" rx="2" fill="#e9eeee"/><rect x="184" y="-6" width="20" height="12" rx="2" fill="#7494bb"/><text x="253" y="5" class="small">0.15</text>
+      </g>
+      <g transform="translate(0 570)">
+        <use href="#bath" transform="translate(46 -13) scale(.62)"/>
+        <text x="89" y="5" class="small">Bathroom</text><rect x="184" y="-6" width="58" height="12" rx="2" fill="#e9eeee"/><rect x="184" y="-6" width="13" height="12" rx="2" fill="#7494bb"/><text x="253" y="5" class="small">0.10</text>
+      </g>
+    </g>
+    <rect x="31" y="626" width="290" height="67" rx="12" fill="#f1f6fb" class="blue-line"/>
+    <circle cx="60" cy="656" r="13" fill="#ebc782"/><path d="M56 669h8m-8-14 4 5 4-5m-4 5v9" fill="none" stroke="#80531b" stroke-width="1.8"/>
+    <text x="87" y="652" class="small b"><tspan x="87">One query gives commonsense</tspan><tspan x="87" dy="20">room preferences and useful cues.</tspan></text>
+  </g>
+
+  <g id="perceive-and-build-map">
+    <rect x="354" y="87" width="385" height="639" rx="18" fill="#fafcf9" class="green-line"/>
+    <circle cx="409" cy="121" r="19" fill="#306554"/>
+    <text x="409" y="128" class="heading white center">2</text>
+    <text x="441" y="128" class="heading g">Perceive &amp; Build Map</text>
+    <g id="rgbd-observation">
+      <rect x="365" y="161" width="367" height="193" rx="5" fill="#f0ebe2" stroke="#d4cabd"/>
+      <path d="M365 322h367v32H365z" fill="#e5d9c9"/>
+      <path d="M492 202 532 190v133l-40-8zm65-17 60-13v156l-60-10zm81-12 85 11v142l-85 6z" fill="#e0d5c7" stroke="#8d7e70" stroke-width="2"/>
+      <path d="M566 192l43-9v132l-43-8zm80-10 68 9v128l-68 4z" fill="#f8f6ee" stroke="#a99c8e" stroke-width="2"/>
+      <use href="#sofa" transform="translate(567 251) scale(.88)"/>
+      <use href="#table" transform="translate(655 240) scale(1.18)"/>
+      <use href="#chair" transform="translate(675 251) scale(.88)"/>
+      <use href="#bath" transform="translate(696 282) scale(.55)"/>
+      <path d="M455 271 547 209v108z" fill="#9ecce3" opacity=".42"/>
+      <path d="m455 271 92-62m-92 62 95-6m-95 6 92 46" fill="none" stroke="#508bb2" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <use href="#robot" transform="translate(391 221) scale(1.17)"/>
+      <rect x="370" y="163" width="104" height="49" rx="8" fill="#fff" stroke="#87918a"/>
+      <text x="422" y="182" class="small bold center"><tspan x="422">RGB-D</tspan><tspan x="422" dy="17">Observation</tspan></text>
+    </g>
+    <use href="#arrow" transform="translate(545 354) rotate(90) scale(.74)" style="color:#518168"/>
+    <text x="546" y="401" class="body bold g center"><tspan x="546">Multimodal Occupancy Map</tspan><tspan x="546" dy="22">(with room labels &amp; relevance)</tspan></text>
+
+    <g id="room-map">
+      <path d="M371 530v-43h41v-38h48v-11h29v12h44v24h17v-26h56v9h35v46h25v-46h31v28h14v35h-16v57h13v16h-39v22h-52v-11h-38v-23h-27v10h-63v-33h-24v46h-54v-28h-30v-46z" fill="#e8ebe8" stroke="#384544" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M420 450h40v-10h27v12h46v50h-21v28h-91z" fill="#d5e5c9" stroke="#6e8971" stroke-width="1.4"/>
+      <path d="M551 450h54v9h34v60h-85v-21h-13v-21h10z" fill="#dfd6ec" stroke="#927aa7" stroke-width="1.4"/>
+      <path d="M490 535h57v-12h37v55h-34v13h-60z" fill="#cee1d3" stroke="#6e8971" stroke-width="1.4"/>
+      <path d="M589 522h51v-12h38v19h16v48h5v14h-31v22h-50v-10h-29z" fill="#f4d2a2" stroke="#b2824b" stroke-width="1.4"/>
+      <path d="M377 490h36v48h65v18h-16v46h-43v-28h-38z" fill="#f7f8f5" stroke="#838d8a" stroke-width="1.3" stroke-dasharray="5 4"/>
+      <path d="M525 449h25v26h-25zM405 500h23v23h-23zm87 10h23v24h-23zm58 49h22v20h-22zm85 46h21v15h-21z" fill="#404947"/>
+      <path d="M411 493h13m-10 44h12m115-39h14m25 73h13m38-53h12" stroke="#fff" stroke-width="5"/>
+      <g fill="#3a77b6" stroke="#f7fbff" stroke-width="1.4">
+        <circle cx="371" cy="530" r="4.8"/><circle cx="387" cy="488" r="4.8"/><circle cx="412" cy="449" r="4.8"/><circle cx="462" cy="440" r="4.8"/><circle cx="606" cy="449" r="4.8"/><circle cx="666" cy="457" r="4.8"/><circle cx="696" cy="484" r="4.8"/><circle cx="711" cy="515" r="4.8"/><circle cx="708" cy="578" r="4.8"/><circle cx="620" cy="618" r="4.8"/><circle cx="577" cy="604" r="4.8"/><circle cx="513" cy="591" r="4.8"/><circle cx="457" cy="604" r="4.8"/><circle cx="410" cy="583" r="4.8"/><circle cx="382" cy="575" r="4.8"/>
+      </g>
+      <text x="467" y="478" class="small bold center"><tspan x="467">Living</tspan><tspan x="467" dy="17">Room</tspan></text>
+      <text x="594" y="488" class="small bold center">Bathroom</text>
+      <text x="641" y="562" class="small bold center"><tspan x="641">Dining</tspan><tspan x="641" dy="17">Room</tspan></text>
+    </g>
+    <g id="map-legend" class="tiny">
+      <rect x="368" y="636" width="15" height="15" rx="2" fill="#d5e5c9" stroke="#6e8971"/><text x="390" y="648">Explored</text>
+      <circle cx="477" cy="643" r="6" fill="#3a77b6"/><text x="488" y="648">Frontier</text>
+      <rect x="554" y="636" width="15" height="15" rx="2" fill="#f7f8f5" stroke="#838d8a"/><text x="578" y="648">Unknown</text>
+      <rect x="654" y="636" width="15" height="15" rx="2" fill="#404947"/><text x="679" y="648">Obstacle</text>
+      <text x="402" y="685">Low relevance</text><rect x="491" y="674" width="131" height="13" rx="2" fill="url(#batlow)"/><text x="633" y="685">High relevance</text>
+    </g>
+  </g>
+
+  <g id="explore-smartly">
+    <rect x="755" y="87" width="378" height="639" rx="18" fill="#fefbf7" class="amber-line"/>
+    <circle cx="852" cy="121" r="19" fill="#995517"/>
+    <text x="852" y="128" class="heading white center">3</text>
+    <text x="884" y="128" class="heading a">Explore Smartly</text>
+    <rect x="764" y="161" width="360" height="119" rx="15" fill="#fffdf9" stroke="#cfad7f" stroke-dasharray="5 4"/>
+    <g fill="#7696b6" stroke="#354e5e"><rect x="787" y="200" width="9" height="17"/><rect x="801" y="181" width="9" height="36" fill="#adbea6"/><rect x="815" y="192" width="9" height="25" fill="#e2b67b"/></g>
+    <g stroke="#89755f" stroke-width="1.8" fill="#c6b29a">
+      <path d="m884 184 35 30m0-30-35 30m0-30h35v30h-35z" fill="none"/>
+      <circle cx="884" cy="184" r="5"/><circle cx="919" cy="184" r="5"/><circle cx="884" cy="214" r="5"/><circle cx="919" cy="214" r="5"/>
+    </g>
+    <path d="M972 200q21-27 43 0-22 25-43 0z" fill="#e5eef4" stroke="#315d87" stroke-width="2"/><circle cx="993" cy="200" r="8" fill="#315d87"/>
+    <use href="#star" transform="translate(1087 199)"/>
+    <text x="850" y="208" class="heading center">+</text><text x="949" y="208" class="heading center">+</text>
+    <use href="#arrow" transform="translate(1035 193) scale(.52)" style="color:#536564"/>
+    <g class="small bold center">
+      <text x="805" y="244"><tspan x="805">Room</tspan><tspan x="805" dy="19">Prior</tspan></text>
+      <text x="902" y="244"><tspan x="902">Topology</tspan><tspan x="902" dy="19">Cost</tspan></text>
+      <text x="994" y="244"><tspan x="994">Local</tspan><tspan x="994" dy="19">Relevance</tspan></text>
+      <text x="1087" y="244"><tspan x="1087">Best</tspan><tspan x="1087" dy="19">Frontier</tspan></text>
+    </g>
+    <rect x="777" y="327" width="74" height="74" rx="8" fill="#eee7f4" stroke="#b9a5cc"/>
+    <use href="#bath" transform="translate(793 344) scale(.95)"/>
+    <text x="814" y="427" class="small bold center"><tspan x="814">Bathroom</tspan><tspan x="814" dy="21" class="muted">Low Prior</tspan></text>
+    <rect x="998" y="336" width="78" height="73" rx="8" fill="#fae6c8" stroke="#cea46f"/>
+    <use href="#table" transform="translate(1008 354) scale(1.30)"/>
+    <use href="#chair" transform="translate(1044 360) scale(.75)"/>
+    <use href="#star" transform="translate(1075 311) scale(.55)"/><use href="#star" transform="translate(1102 320) scale(.40)"/><use href="#star" transform="translate(1104 345) scale(.43)"/>
+    <text x="1039" y="434" class="small bold center"><tspan x="1039">Dining Room</tspan><tspan x="1039" dy="21" class="a">High Prior</tspan></text>
+    <path d="M853 389c57 14 52 40 28 62-38 33-37 35-12 60 33 31-18 44-24 72-4 17 19 24 51 26" fill="none" stroke="#7b8584" stroke-width="4" stroke-dasharray="10 7" marker-end="url(#route-gray)"/>
+    <path d="M1001 610c71-28 61-80 27-117s-86-67-37-102" fill="none" stroke="#ae702f" stroke-width="4" stroke-dasharray="10 7" marker-end="url(#route-amber)"/>
+    <rect x="777" y="523" width="49" height="30" rx="4" fill="#f0f1ef" stroke="#8c9693"/><path d="M801 553v24" stroke="#8c9693" stroke-width="3"/><text x="801" y="543" class="small center">Later</text>
+    <use href="#robot" transform="translate(902 494) scale(1.50)"/>
+    <text x="944" y="659" class="body a center"><tspan x="944">Combine room prior, topology and local</tspan><tspan x="944" dy="23">relevance to choose the best frontier</tspan><tspan x="944" dy="23">and reduce redundant exploration.</tspan></text>
+  </g>
+
+  <g id="find-and-verify">
+    <rect x="1150" y="87" width="371" height="639" rx="18" fill="#fcfaff" class="purple-line"/>
+    <circle cx="1237" cy="121" r="19" fill="#644989"/>
+    <text x="1237" y="128" class="heading white center">4</text>
+    <text x="1273" y="128" class="heading p">Find &amp; Verify</text>
+    <g id="dining-room-observation">
+      <rect x="1156" y="154" width="359" height="212" rx="6" fill="#efe8df" stroke="#ded3c6"/>
+      <path d="M1156 268h359v97h-359z" fill="#e7dacc"/>
+      <path d="M1240 154v114m-84 0h359" stroke="#ccbdab" fill="none"/>
+      <path d="M1334 154v11m-16 9q5-20 33 0z" fill="#a88d6d" stroke="#8d7456" stroke-width="1.5"/>
+      <rect x="1178" y="164" width="39" height="29" fill="#f6f5ef" stroke="#b39e87" stroke-width="2"/>
+      <rect x="1450" y="170" width="33" height="28" fill="#f6f5ef" stroke="#b39e87" stroke-width="2"/>
+      <path d="m1180 190 11-12 6 6 7-9 11 15m237 4 10-11 5 5 6-10 8 16" fill="#a2b5bd"/>
+      <use href="#chair" transform="translate(1315 214) scale(1.1)"/>
+      <use href="#chair" transform="translate(1395 212) scale(1.1)"/>
+      <use href="#table" transform="translate(1298 220) scale(2.27 1.45)"/>
+      <use href="#robot" transform="translate(1168 214) scale(1.55)"/>
+      <path d="M1259 276l58-8v70z" fill="#9ecce3" opacity=".45"/>
+      <path d="m1259 276 57 62" fill="none" stroke="#508bb2" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <rect x="1304" y="282" width="65" height="80" rx="5" fill="#edf6ed" stroke="#548872" stroke-width="1.5"/>
+      <rect x="1374" y="290" width="61" height="72" rx="5" fill="#faece9" stroke="#ad7167" stroke-width="1.5"/>
+      <rect x="1441" y="287" width="67" height="75" rx="5" fill="#faece9" stroke="#ad7167" stroke-width="1.5"/>
+      <use href="#chair" transform="translate(1312 292) scale(1.45)"/>
+      <use href="#table" transform="translate(1380 312) scale(1.16)"/>
+      <use href="#sofa" transform="translate(1446 305) scale(1.27)"/>
+      <use href="#check" transform="translate(1347 277)"/><use href="#cross" transform="translate(1411 285)"/><use href="#cross" transform="translate(1482 282)"/>
+    </g>
+    <g id="verification-checks">
+      <rect x="1162" y="382" width="349" height="132" rx="13" fill="#fff" stroke="#bfaad1" stroke-dasharray="5 4"/>
+      <path d="M1266 393v107m102-107v107" stroke="#ddd4e5"/>
+      <g class="small bold center">
+        <text x="1216" y="404"><tspan x="1216">Visual</tspan><tspan x="1216" dy="18">Confidence</tspan></text>
+        <text x="1317" y="404"><tspan x="1317">3D Size</tspan><tspan x="1317" dy="18">Check</tspan></text>
+        <text x="1439" y="404"><tspan x="1439">Multi-view</tspan><tspan x="1439" dy="18">Verification</tspan></text>
+      </g>
+      <g fill="#78a48e" stroke="#38665a">
+        <rect x="1190" y="458" width="7" height="8"/><rect x="1201" y="453" width="7" height="13"/><rect x="1212" y="449" width="7" height="17"/><rect x="1223" y="445" width="7" height="21"/><rect x="1234" y="440" width="7" height="26"/>
+      </g>
+      <text x="1217" y="493" class="body bold center">0.92</text>
+      <use href="#chair" transform="translate(1293 438) scale(1.12)"/>
+      <path d="M1346 439v39m-3-39h6m-6 39h6" stroke="#52615e" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <g fill="#f9f6f0" stroke="#9a8d7e">
+        <rect x="1425" y="452" width="44" height="40" rx="3"/><rect x="1412" y="444" width="44" height="40" rx="3"/><rect x="1399" y="436" width="44" height="40" rx="3"/>
+      </g>
+      <use href="#chair" transform="translate(1407 441) scale(.78)"/>
+      <text x="1481" y="466" class="body bold">…</text>
+      <use href="#check" transform="translate(1251 493) scale(.78)"/><use href="#check" transform="translate(1350 493) scale(.78)"/><use href="#check" transform="translate(1487 493) scale(.78)"/>
+    </g>
+    <use href="#robot" transform="translate(1169 527) scale(1.23)"/>
+    <circle cx="1361" cy="574" r="30" fill="#f0f7f1" stroke="#3c765f" stroke-width="2.2"/>
+    <path d="m1348 575 9 9 17-20" fill="none" stroke="#3c765f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1405" y="570" class="heading g"><tspan x="1405">Target</tspan><tspan x="1405" dy="25">found!</tspan></text>
+    <text x="1336" y="657" class="body p center"><tspan x="1336">Scale-aware verification with multi-frame</tspan><tspan x="1336" dy="23">cues ensures reliable detection and</tspan><tspan x="1336" dy="23">prevents false positives.</tspan></text>
+  </g>
+
+  <g id="stage-connectors">
+    <use href="#arrow" transform="translate(323 375)" style="color:#356999"/>
+    <use href="#arrow" transform="translate(722 375)" style="color:#4b8167"/>
+    <use href="#arrow" transform="translate(1115 375)" style="color:#b2732c"/>
+  </g>
+
+  <g id="highlights">
+    <rect x="87" y="744" width="1343" height="83" rx="15" fill="#f7f9f8" stroke="#d8e1dd"/>
+    <path d="M382 760v51m354-51v51m347-51v51" stroke="#d2dcd8"/>
+    <g stroke="#295685" fill="none" stroke-width="3">
+      <circle cx="145" cy="785" r="24"/><circle cx="145" cy="785" r="16"/><circle cx="145" cy="785" r="7"/><path d="m145 785 28-28m-2-6 1 7 7 1"/>
+    </g>
+    <path d="m416 804 5-25 15-6 13 7 18-7 10 30-15 5-15-5-16 5z" fill="#d7e7dc" stroke="#497861" stroke-width="2"/><path d="m436 773-5 35m18-28-2 23m20-30-5 35" fill="none" stroke="#497861" stroke-width="1.5"/>
+    <path d="M457 787c-3-9-12-14-12-22a12 12 0 0 1 24 0c0 8-9 13-12 22z" fill="#4e80a8" stroke="#295685" stroke-width="1.5"/><circle cx="457" cy="765" r="4" fill="#fff"/>
+    <path d="M778 805c20-18 38 9 50-16" fill="none" stroke="#645743" stroke-dasharray="4 4" stroke-width="2"/>
+    <path d="M781 800c-4-8-9-11-9-17a9 9 0 0 1 18 0c0 6-5 9-9 17zm44-14c-4-9-10-12-10-19a10 10 0 0 1 20 0c0 7-6 10-10 19z" fill="#e5b577" stroke="#995517" stroke-width="2"/>
+    <circle cx="781" cy="783" r="3" fill="#fff"/><circle cx="825" cy="767" r="3" fill="#fff"/>
+    <path d="M1142 759c9 7 14 9 23 10v15c0 14-10 23-23 29-13-6-23-15-23-29v-15c9-1 14-3 23-10z" fill="#ede5f5" stroke="#644989" stroke-width="2"/>
+    <path d="m1133 784 7 7 13-14" fill="none" stroke="#644989" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <g class="body">
+      <text x="198" y="780" class="bold b">One-shot prior</text><text x="198" y="804" class="muted">No online LLM calls</text>
+      <text x="505" y="780" class="bold g">Room-level guidance</text><text x="505" y="804" class="muted">Better exploration efficiency</text>
+      <text x="857" y="780" class="bold a">Topology-aware planning</text><text x="857" y="804" class="muted">Shorter and smarter paths</text>
+      <text x="1192" y="780" class="bold p">Scale-aware verification</text><text x="1192" y="804" class="muted">More reliable stopping</text>
+    </g>
+  </g>
+</svg>

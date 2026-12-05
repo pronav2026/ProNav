@@ -1,0 +1,26 @@
+[
+  {
+    "room_id": 1,
+    "pred_label": "equipment storage",
+    "weighted_prior": 0.2,
+    "pixel_area": 13124
+  },
+  {
+    "room_id": 4,
+    "pred_label": "corridor",
+    "weighted_prior": 0.15,
+    "pixel_area": 2188
+  },
+  {
+    "room_id": 7,
+    "pred_label": "corridor",
+    "weighted_prior": 0.15,
+    "pixel_area": 3467
+  },
+  {
+    "room_id": 9,
+    "pred_label": "workstation bay",
+    "weighted_prior": 0.95,
+    "pixel_area": 1364
+  }
+]

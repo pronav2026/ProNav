@@ -1,0 +1,14 @@
+[
+  {
+    "room_id": 1,
+    "pred_label": "computer room",
+    "weighted_prior": 0.2,
+    "pixel_area": 23341
+  },
+  {
+    "room_id": 3,
+    "pred_label": "hallway",
+    "weighted_prior": 0.95,
+    "pixel_area": 7908
+  }
+]
