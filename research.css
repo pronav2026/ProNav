@@ -657,7 +657,7 @@ html[data-theme="dark"] .delta-badge { color: #b4eedb; }
 .replay-timeline button:disabled, .replay-landmarks button:disabled { opacity: .55; cursor: default; }
 .replay-shell .map-route-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; color: var(--muted); padding-top: 8px; margin-top: 8px; border-top: 1px solid var(--line); font-size: .81rem; }
 .map-frontier-key { display: inline-flex; align-items: center; gap: 6px; }
-.map-frontier-key::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #38d9e8; border: 1px solid #122421; display: inline-block; }
+.map-frontier-key::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #0ea5b7; border: 1.5px solid #ffffff; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22); display: inline-block; }
 .map-target-key { display: inline-flex; align-items: center; gap: 5px; }
 .map-target-key::before { content: '★'; width: 13px; height: 13px; border-radius: 50%; background: #e11d48; color: #ffffff; font-size: 9px; line-height: 13px; text-align: center; display: inline-block; }
 .map-graph-key::before { width: 16px; border-top: 2px dashed #a86922; }
@@ -909,9 +909,8 @@ html[data-theme="dark"] .delta-badge { color: #b4eedb; }
   height: .55rem;
   border-radius: .28rem;
   border: 1px solid rgba(15, 23, 42, 0.16);
-  background-image: linear-gradient(to right in srgb,
-    #440154 0%, #482878 11%, #3e4989 22%, #31688e 33%, #26828e 44%,
-    #1f9e89 56%, #35b779 67%, #6ece58 78%, #b5de2b 89%, #fde725 100%);
+  background-image: linear-gradient(90deg,
+    #c9dfee 0%, #9acae0 24%, #4db6b6 44%, #f0c251 64%, #ea783e 83%, #c8382c 100%);
 }
 
 /* Problem setup (Inputs -> Outputs) & Bad-case gallery */
