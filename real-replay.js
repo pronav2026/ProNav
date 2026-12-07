@@ -4,6 +4,7 @@
   if (!ROOT) return;
 
   const ASSETS = 'assets/real-replays';
+  const ASSET_REV = 'opt-20261207';
   const ROOM_SWATCHES = {
     'computer room': '#93C5FD',
     'hallway': '#C4B5FD',
@@ -31,7 +32,7 @@
   let playTimer = null;
   let initialized = false;
   let selectionVersion = 0;
-  const offscreen = document.createElement('canvas');
+  const runDataCache = new Map();
 
   const tabsEl = ROOT.querySelector('[data-rr-tabs]');
   const stageEl = ROOT.querySelector('.rr-stage');
@@ -95,6 +96,7 @@
   function loadImg(url) {
     return new Promise(res => {
       const im = new Image();
+      im.decoding = 'async';
       im.onload = () => res(im);
       im.onerror = () => res(null);
       im.src = url;
@@ -141,33 +143,74 @@
   }
 
   function paneElements(pane) {
-    const canvas = pane.querySelector('canvas');
+    const canvas = pane.querySelector('[data-rr-canvas]') || pane.querySelector('canvas');
     pane.querySelector('.rr-hint').textContent = 'Drag to rotate';
     canvas.title = 'Drag to rotate. Double-click to reset.';
     canvas.addEventListener('pointerdown', event => { dragging = true; dragX = event.clientX; });
     canvas.addEventListener('pointercancel', () => { dragging = false; });
     canvas.addEventListener('dblclick', () => { userYaw = 0; drawCurrent(); });
-    return {pane, canvas, obstacleSurface: document.createElement('canvas'), rgbImg: pane.querySelector('[data-rr-rgb]'),
-      mapTag: pane.querySelector('[data-rr-map-tag]'), rgbTag: pane.querySelector('[data-rr-rgb-tag]')};
+    const rgbCanvas = pane.querySelector('[data-rr-rgb]');
+    return {
+      pane, canvas, obstacleSurface: document.createElement('canvas'),
+      rgbCanvas, rgbCtx: rgbCanvas && rgbCanvas.getContext ? rgbCanvas.getContext('2d') : null,
+      mapTag: pane.querySelector('[data-rr-map-tag]'), rgbTag: pane.querySelector('[data-rr-rgb-tag]'),
+    };
   }
 
-  async function loadRun(trial, stamp) {
+  function sampleSheetBg(sheetIm, fallback) {
+    if (!sheetIm) return fallback;
+    try {
+      const probe = document.createElement('canvas');
+      probe.width = 2;
+      probe.height = 2;
+      const pctx = probe.getContext('2d', { willReadFrequently: true });
+      pctx.drawImage(sheetIm, 1, 1, 1, 1, 0, 0, 1, 1);
+      const px = pctx.getImageData(0, 0, 1, 1).data;
+      if (px[0] >= 225 && px[1] >= 225 && px[2] >= 225) {
+        return `rgb(${px[0]}, ${px[1]}, ${px[2]})`;
+      }
+    } catch (_) {}
+    return fallback;
+  }
+
+  async function loadRun(trial, stamp = ASSET_REV) {
     const caseItem = manifest.find(item => item.id === trial.id);
     if (!caseItem) throw new Error('Missing robot trial: ' + trial.id);
-    const getJson = async filename => {
-      const response = await fetch(`${ASSETS}/${trial.id}/${filename}?v=${stamp}`);
-      if (!response.ok) throw new Error(`Replay asset ${filename}: ${response.status}`);
-      return response.json();
-    };
-    const [episode, heights] = await Promise.all([getJson('episode.json'), getJson('obstacle-heights.json')]);
-    const layers = await Promise.all(Object.entries(episode.variants[0].layers).map(async ([name, layer]) => {
-      const images = await Promise.all(layer.sheets.map(filename => loadImg(`${ASSETS}/${trial.id}/${filename}?v=${stamp}`)));
-      if (images.some(image => !image)) throw new Error('Could not load replay layer: ' + name);
-      return [name, images];
-    }));
-    return {caseItem, episode, elevation: prepElevation(heights, episode),
-      sheetImgs: Object.fromEntries(layers), label: trial.label || caseItem.title,
-      viewYaw: trial.viewYaw || 0};
+    if (!runDataCache.has(trial.id)) {
+      const req = (async () => {
+        const getJson = async filename => {
+          const response = await fetch(`${ASSETS}/${trial.id}/${filename}?v=${stamp}`);
+          if (!response.ok) throw new Error(`Replay asset ${filename}: ${response.status}`);
+          return response.json();
+        };
+        const rgbReq = caseItem.rgb_sheet?.src
+          ? loadImg(`${ASSETS}/${trial.id}/${caseItem.rgb_sheet.src}?v=${stamp}`)
+          : Promise.resolve(null);
+        const [episode, heights, rgbSheetImg] = await Promise.all([
+          getJson('episode.json'),
+          getJson('obstacle-heights.json'),
+          rgbReq,
+        ]);
+        const layers = await Promise.all(Object.entries(episode.variants[0].layers).map(async ([name, layer]) => {
+          const images = await Promise.all(layer.sheets.map(filename => loadImg(`${ASSETS}/${trial.id}/${filename}?v=${stamp}`)));
+          if (images.some(image => !image)) throw new Error('Could not load replay layer: ' + name);
+          return [name, images];
+        }));
+        const sheetImgs = Object.fromEntries(layers);
+        const tileBgByLayer = {};
+        for (const [name, images] of layers) {
+          const fallback = (name === 'rooms' || name === 'utility') ? '#f8fafc' : '#f7f7f7';
+          tileBgByLayer[name] = sampleSheetBg(images[0], fallback);
+        }
+        return { caseItem, episode, elevation: prepElevation(heights, episode), sheetImgs, rgbSheetImg, tileBgByLayer };
+      })().catch(err => {
+        runDataCache.delete(trial.id);
+        throw err;
+      });
+      runDataCache.set(trial.id, req);
+    }
+    const base = await runDataCache.get(trial.id);
+    return { ...base, label: trial.label || base.caseItem.title, viewYaw: trial.viewYaw || 0 };
   }
 
   async function selectGridWall() {
@@ -186,8 +229,7 @@
     legendEl.replaceChildren();
     try {
       const gridGroups = showcaseData.groups.slice(0, 9);
-      const stamp = Date.now();
-      const runs = await Promise.all(gridGroups.map(g => loadRun({ ...g.trials[0], label: g.title }, stamp)));
+      const runs = await Promise.all(gridGroups.map(g => loadRun({ ...g.trials[0], label: g.title }, ASSET_REV)));
       if (version !== selectionVersion) return;
       runs.forEach((run, i) => { run.sourceGroup = gridGroups[i]; });
       loadedRuns = runs;
@@ -221,7 +263,7 @@
         button.title = button.disabled ? 'Not available in all 9 recordings' : '';
         button.classList.toggle('active', button.dataset.rrLayer === curLayer);
       });
-      playIntervalMs = 170;
+      playIntervalMs = 120;
       playStepCount = 100;
       curStepIdx = playStepCount - 1;
       scrubber.max = curStepIdx;
@@ -251,7 +293,7 @@
     subtitleEl.textContent = group.description;
     legendEl.replaceChildren();
     try {
-      const runs = await Promise.all(group.trials.map(trial => loadRun(trial, Date.now())));
+      const runs = await Promise.all(group.trials.map(trial => loadRun(trial, ASSET_REV)));
       if (version !== selectionVersion) return;
       loadedRuns = runs;
       const paired = runs.length > 1;
@@ -280,7 +322,7 @@
         button.classList.toggle('active', button.dataset.rrLayer === curLayer);
       });
       renderLegend({rooms: runs.flatMap(run => run.caseItem.rooms || [])});
-      playIntervalMs = Math.min(...runs.map(run => run.episode.playbackIntervalMs || 150));
+      playIntervalMs = Math.min(...runs.map(run => run.episode.playbackIntervalMs ? Math.min(run.episode.playbackIntervalMs, 120) : 110));
       playStepCount = paired
         ? Math.round(Math.max(...runs.map(run => run.episode.frameTimes.at(-1))) * 1000 / playIntervalMs) + 1
         : runs[0].episode.steps.length;
@@ -328,9 +370,20 @@
     }
   }
 
+  function findNearestSlot(steps, targetStep) {
+    let lo = 0, hi = steps.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (steps[mid] < targetStep) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > 0 && Math.abs(steps[lo - 1] - targetStep) <= Math.abs(steps[lo] - targetStep)) return lo - 1;
+    return lo;
+  }
+
   function drawOne(replay) {
-    const {episode: ep, elevation: elev, caseItem: curCase, sheetImgs} = replay;
-    const {pane, canvas, obstacleSurface, rgbImg, mapTag, rgbTag} = replay.elements;
+    const {episode: ep, elevation: elev, caseItem: curCase, sheetImgs, rgbSheetImg, tileBgByLayer} = replay;
+    const {pane, canvas, obstacleSurface, rgbCanvas, rgbCtx, mapTag, rgbTag} = replay.elements;
     const curStepIdx = indexForRun(replay);
     mapTag.textContent = `${curLayer.toUpperCase()} · ${curCase.mapLabel || '3D Map'}`;
     if (replay.statusEl) replay.statusEl.textContent = curStepIdx === ep.steps.length - 1 ? 'End of replay' : '';
@@ -343,15 +396,16 @@
     const inSlot = Math.max(0, slotIdx) % perSheet;
     const sheetIm = (sheetImgs[curLayer] || sheetImgs.value || [])[sIdx];
 
-    if (curCase.rgb_files && curCase.rgb_files.length) {
-      let bestFile = curCase.rgb_files[0], bestDiff = 1e9;
-      for (const fn of curCase.rgb_files) {
-        const m = fn.match(/step_(\d+)/);
-        const s = m ? parseInt(m[1], 10) : 0;
-        const df = Math.abs(s - step);
-        if (df < bestDiff) { bestDiff = df; bestFile = fn; }
+    if (rgbCtx && rgbCanvas && rgbSheetImg && curCase.rgb_sheet?.steps?.length) {
+      const meta = curCase.rgb_sheet;
+      const idx = findNearestSlot(meta.steps, step);
+      const sx = (idx % meta.cols) * meta.w;
+      const sy = Math.floor(idx / meta.cols) * meta.h;
+      if (rgbCanvas.width !== meta.w || rgbCanvas.height !== meta.h) {
+        rgbCanvas.width = meta.w;
+        rgbCanvas.height = meta.h;
       }
-      rgbImg.src = `${ASSETS}/${curCase.id}/frames/${bestFile}?v=${encodeURIComponent(curCase.rgb_version || 'reviewed-20261203-2')}`;
+      rgbCtx.drawImage(rgbSheetImg, sx, sy, meta.w, meta.h, 0, 0, rgbCanvas.width, rgbCanvas.height);
       rgbTag.textContent = ep.frameTimes
         ? `${loadedRuns.length > 1 ? 'RGB' : 'First-person RGB'} · ${ep.frameTimes[curStepIdx].toFixed(1)} s`
         : `First-person RGB · Step ${step}`;
@@ -366,31 +420,8 @@
     }
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    let tileBg = (curLayer === 'rooms' || curLayer === 'utility') ? '#f8fafc' : '#f7f7f7';
-    if (sheetIm) {
-      if (offscreen.width !== layerObj.width || offscreen.height !== layerObj.height) {
-        offscreen.width = layerObj.width;
-        offscreen.height = layerObj.height;
-      }
-      const octx = offscreen.getContext('2d', { willReadFrequently: true });
-      octx.clearRect(0, 0, layerObj.width, layerObj.height);
-      octx.drawImage(
-        sheetIm,
-        (inSlot % layerObj.columns) * layerObj.width,
-        Math.floor(inSlot / layerObj.columns) * layerObj.height,
-        layerObj.width,
-        layerObj.height,
-        0, 0,
-        layerObj.width,
-        layerObj.height
-      );
-      try {
-        const px = octx.getImageData(1, 1, 1, 1).data;
-        if (px[0] >= 225 && px[1] >= 225 && px[2] >= 225) {
-          tileBg = `rgb(${px[0]}, ${px[1]}, ${px[2]})`;
-        }
-      } catch (_) {}
-    }
+    const defaultBg = (curLayer === 'rooms' || curLayer === 'utility') ? '#f8fafc' : '#f7f7f7';
+    const tileBg = (tileBgByLayer && tileBgByLayer[curLayer]) || defaultBg;
     ctx.fillStyle = tileBg;
     ctx.fillRect(0, 0, cwCss, chCss);
     pane.style.background = tileBg;
@@ -426,7 +457,16 @@
     ctx.save();
     ctx.transform(a, b, c, d, e, f);
     if (sheetIm) {
-      ctx.drawImage(offscreen, 0, 0, width, height);
+      ctx.drawImage(
+        sheetIm,
+        (inSlot % layerObj.columns) * layerObj.width,
+        Math.floor(inSlot / layerObj.columns) * layerObj.height,
+        layerObj.width,
+        layerObj.height,
+        0, 0,
+        width,
+        height
+      );
     }
     ctx.restore();
 
@@ -678,9 +718,8 @@
     if (initialized) return;
     initialized = true;
     try {
-      const stamp = Date.now();
       const [listResponse, showcaseResponse] = await Promise.all([
-        fetch(`${ASSETS}/manifest.json?v=${stamp}`), fetch(`${ASSETS}/showcase.json?v=${stamp}`),
+        fetch(`${ASSETS}/manifest.json?v=${ASSET_REV}`), fetch(`${ASSETS}/showcase.json?v=${ASSET_REV}`),
       ]);
       if (!listResponse.ok || !showcaseResponse.ok) throw new Error('Could not load robot trials');
       const [list, showcase] = await Promise.all([listResponse.json(), showcaseResponse.json()]);
@@ -711,6 +750,10 @@
       }
     }, { rootMargin: '250px' });
     io.observe(ROOT);
+    const visIo = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting) && playTimer) stopPlay();
+    }, { threshold: 0.05 });
+    visIo.observe(ROOT);
   } else {
     init();
   }

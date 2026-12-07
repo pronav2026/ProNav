@@ -440,7 +440,7 @@
       step: 0,
       playing: false,
       lastTick: 0,
-      fps: 11,
+      fps: 15,
       yaw: paramNum('mf3d_yaw', DEFAULT_YAW),
       pitch: paramNum('mf3d_pitch', DEFAULT_PITCH),
       zoom: paramNum('mf3d_zoom', DEFAULT_ZOOM),
@@ -1170,7 +1170,17 @@
       updateMeta(curStep);
     }
 
+    function ensureLoop() {
+      if (!state.rafId) state.rafId = requestAnimationFrame(tick);
+    }
+
+    function markDirty() {
+      state.dirty = true;
+      ensureLoop();
+    }
+
     function tick(now) {
+      state.rafId = null;
       if (state.playing && state.data) {
         if (!state.lastTick) state.lastTick = now;
         if (now - state.lastTick >= 1000 / state.fps) {
@@ -1188,7 +1198,7 @@
         state.dirty = false;
         render();
       }
-      state.rafId = requestAnimationFrame(tick);
+      if (state.playing || state.dirty) ensureLoop();
     }
 
     async function loadCase(caseId) {
@@ -1209,7 +1219,8 @@
         let entry = caseCache.get(caseId);
         if (!entry) {
           const base = `${DATA_ROOT}${caseId}/`;
-          const resp = await fetch(`${base}data.json?v=20261203-10`);
+          const rev = 'opt-20261207';
+          const resp = await fetch(`${base}data.json?v=${rev}`);
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
           const data = await resp.json();
           const headings = computeHeadings(data.poses);
@@ -1221,7 +1232,7 @@
             textures[fl.index] = {};
             for (const [lname, fname] of Object.entries(fl.layers)) {
               tasks.push(
-                loadImage(`${base}${fname}?v=20261203-10`).then((img) => {
+                loadImage(`${base}${fname}?v=${rev}`).then((img) => {
                   textures[fl.index][lname] = img;
                 })
               );
@@ -1230,7 +1241,7 @@
           let rgbSheet = null;
           if (data.rgb && data.rgb.sheet) {
             tasks.push(
-              loadImage(`${base}${data.rgb.sheet}?v=20261203-10`).then((img) => {
+              loadImage(`${base}${data.rgb.sheet}?v=${rev}`).then((img) => {
                 rgbSheet = img;
               })
             );
@@ -1276,14 +1287,13 @@
               state.playing = false;
               if (playBtn) playBtn.textContent = 'Play';
               state.step = ms.step;
-              state.dirty = true;
+              markDirty();
             });
             milestoneContainer.appendChild(b);
           });
         }
 
-        state.dirty = true;
-        if (!state.rafId) state.rafId = requestAnimationFrame(tick);
+        markDirty();
       } catch (err) {
         if (seq === state.loadSeq && statusBadge) {
           statusBadge.textContent = `3D data load error: ${err.message}`;
@@ -1306,7 +1316,7 @@
         state.playing = !state.playing;
         state.lastTick = 0;
         playBtn.textContent = state.playing ? 'Pause' : 'Play';
-        state.dirty = true;
+        markDirty();
       });
     }
     if (scrubber) {
@@ -1314,7 +1324,7 @@
         state.playing = false;
         if (playBtn) playBtn.textContent = 'Play';
         state.step = Number(scrubber.value) || 0;
-        state.dirty = true;
+        markDirty();
       });
     }
     layerBtns.forEach((btn) => {
@@ -1325,7 +1335,7 @@
           b.classList.toggle('active', active);
           b.setAttribute('aria-pressed', String(active));
         });
-        state.dirty = true;
+        markDirty();
       });
     });
     if (f2Btn) {
@@ -1333,7 +1343,7 @@
         const next = F2_MODES[(F2_MODES.indexOf(state.f2Mode) + 1) % F2_MODES.length];
         state.f2Mode = next;
         f2Btn.textContent = F2_LABELS[next];
-        state.dirty = true;
+        markDirty();
       });
     }
     if (explodeBtn) {
@@ -1342,7 +1352,7 @@
         const realSpan = state.data ? Math.abs(getUpperFloor().world_y - getLowerFloor().world_y).toFixed(1) : '2.6';
         explodeBtn.textContent = state.exploded ? 'Spacing: Exploded' : `Spacing: True ${realSpan} m`;
         explodeBtn.classList.toggle('active', state.exploded);
-        state.dirty = true;
+        markDirty();
       });
     }
     if (resetBtn) {
@@ -1350,7 +1360,7 @@
         state.yaw = DEFAULT_YAW;
         state.pitch = DEFAULT_PITCH;
         state.zoom = DEFAULT_ZOOM;
-        state.dirty = true;
+        markDirty();
       });
     }
 
@@ -1368,7 +1378,7 @@
       state.dragY = e.clientY;
       state.yaw += dx * 0.0085;
       state.pitch = Math.max(0.28, Math.min(1.28, state.pitch + dy * 0.0065));
-      state.dirty = true;
+      markDirty();
     });
     const endDrag = () => { state.dragging = false; };
     canvas.addEventListener('pointerup', endDrag);
@@ -1377,25 +1387,47 @@
       state.yaw = DEFAULT_YAW;
       state.pitch = DEFAULT_PITCH;
       state.zoom = DEFAULT_ZOOM;
-      state.dirty = true;
+      markDirty();
     });
     canvas.addEventListener('wheel', (e) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       state.zoom = Math.max(0.65, Math.min(2.2, state.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
-      state.dirty = true;
+      markDirty();
     }, { passive: false });
 
-    new ResizeObserver(() => { state.dirty = true; }).observe(canvas);
-    new MutationObserver(() => { state.dirty = true; }).observe(document.documentElement, {
+    new ResizeObserver(() => { markDirty(); }).observe(canvas);
+    new MutationObserver(() => { markDirty(); }).observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-theme'],
     });
+
+    if ('IntersectionObserver' in window) {
+      const visIo = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting) && state.playing) {
+          state.playing = false;
+          if (playBtn) playBtn.textContent = 'Play';
+        }
+      }, { threshold: 0.05 });
+      visIo.observe(root);
+    }
 
     loadCase(state.caseId);
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-mf3d-viewer]').forEach(initMultiFloorViewer);
+    const viewers = document.querySelectorAll('[data-mf3d-viewer]');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          io.unobserve(entry.target);
+          initMultiFloorViewer(entry.target);
+        }
+      }, { rootMargin: '300px' });
+      viewers.forEach((v) => io.observe(v));
+    } else {
+      viewers.forEach(initMultiFloorViewer);
+    }
   });
 })();

@@ -2,7 +2,7 @@
 // Uses real per-step dynamic map sheets (rooms, occupancy, utility) and real per-step
 // 3D obstacle visibility from Habitat .steps.npz recordings, reusing drawMap and raisedMap from replay.js.
 (function () {
-  const ASSET_REV = '?v=20261203-cleanfloor';
+  const ASSET_REV = '?v=opt-20261207';
   const LAYER_OPTIONS = [
     {id: 'rooms', label: 'Room map'},
     {id: 'occupancy', label: 'Free space'},
@@ -33,13 +33,14 @@
       };
 
       const rgbSheets = (data.rgbSheets || [
-        {src: `${baseUrl}/rgb-pro.jpg`, frames: 84, cols: 10, w: 240, h: 180},
-        {src: `${baseUrl}/rgb-ref.jpg`, frames: 61, cols: 10, w: 240, h: 180},
+        {src: `${baseUrl}/rgb-pro.webp`, frames: 84, cols: 10, w: 240, h: 180},
+        {src: `${baseUrl}/rgb-ref.webp`, frames: 61, cols: 10, w: 240, h: 180},
       ]).map(s => ({...s}));
 
+      const withRev = src => src.includes('?') ? src : `${src}${ASSET_REV}`;
       const [proRgbSheet, refRgbSheet] = await Promise.all([
-        loadImg(rgbSheets[0].src),
-        loadImg(rgbSheets[1].src),
+        loadImg(withRev(rgbSheets[0].src)),
+        loadImg(withRev(rgbSheets[1].src)),
       ]);
       rgbSheets[0].img = proRgbSheet;
       rgbSheets[1].img = refRgbSheet;
@@ -50,6 +51,7 @@
       const confirmStep = data.confirmStep ?? (episode.variants[0].poses.length - 1); // Step 85: ProNav confirms real sink
       let currentStep = confirmStep;
       let activeLayer = 'rooms';
+      let playing = false;
       let timer = null;
       let renderVersion = 0;
 
@@ -232,6 +234,15 @@
         ctx.restore();
       }
 
+      function pipLabelFor(view, frame) {
+        if (!view.run.success && frame >= stopStep) return 'RGB · Premature stop (0.006 m²)';
+        if (!view.run.success && frame >= triggerStep) return 'RGB · False sink trigger (Step 51)';
+        if (view.run.success && frame >= confirmStep) return 'RGB · Confirmed 0.184 m² (0.85)';
+        if (view.run.success && frame >= triggerStep && frame < stopStep) return 'RGB · Inspect 0.006 m² (0.16)';
+        if (view.run.success && frame >= stopStep) return `RGB · Rejected · Step ${frame + 1}`;
+        return `RGB · Step ${frame + 1}`;
+      }
+
       async function renderStep(step) {
         currentStep = Math.max(0, Math.min(maxSteps - 1, step));
         slider.value = String(currentStep);
@@ -239,6 +250,12 @@
 
         for (const btn of jumpBtns) {
           btn.classList.toggle('is-active', Number(btn.dataset.verJump) === currentStep);
+        }
+
+        for (let i = 0; i < views.length; i++) {
+          const view = views[i];
+          const frame = Math.min(currentStep, view.run.poses.length - 1);
+          drawPipRgbFrame(view, rgbSheets[view.index], frame, pipLabelFor(view, frame));
         }
 
         const version = ++renderVersion;
@@ -274,25 +291,11 @@
               drawCallout(view.ctx, view.run.poses.at(-1), 'Confirmed · 0.184 m²', '#8be6c0', '#102421', 'top-left');
             }
           }
-
-          const sheet = rgbSheets[view.index];
-          let pipLabel = `RGB · Step ${frame + 1}`;
-          if (!view.run.success && frame >= stopStep) {
-            pipLabel = 'RGB · Premature stop (0.006 m²)';
-          } else if (!view.run.success && frame >= triggerStep) {
-            pipLabel = 'RGB · False sink trigger (Step 51)';
-          } else if (view.run.success && frame >= confirmStep) {
-            pipLabel = 'RGB · Confirmed 0.184 m² (0.85)';
-          } else if (view.run.success && frame >= triggerStep && frame < stopStep) {
-            pipLabel = 'RGB · Inspect 0.006 m² (0.16)';
-          } else if (view.run.success && frame >= stopStep) {
-            pipLabel = `RGB · Rejected · Step ${frame + 1}`;
-          }
-          drawPipRgbFrame(view, sheet, frame, pipLabel);
         }
       }
 
       function stopAnim() {
+        playing = false;
         if (timer) { clearTimeout(timer); timer = null; }
         playBtn.textContent = 'Play';
       }
@@ -304,22 +307,21 @@
       ]);
 
       function scheduleNextFrame() {
+        if (!playing) return;
         const delay = KEY_STEP_DWELL_MS.get(currentStep) ?? STEP_MS;
-        timer = setTimeout(() => {
+        timer = setTimeout(async () => {
           timer = null;
-          if (currentStep >= maxSteps - 1) { stopAnim(); return; }
-          renderStep(currentStep + 1);
-          if (currentStep < maxSteps - 1) {
-            scheduleNextFrame();
-          } else {
-            stopAnim();
-          }
+          if (!playing || currentStep >= maxSteps - 1) { stopAnim(); return; }
+          await renderStep(currentStep + 1);
+          if (!playing || currentStep >= maxSteps - 1) { stopAnim(); return; }
+          scheduleNextFrame();
         }, delay);
       }
 
       playBtn.addEventListener('click', () => {
-        if (timer) { stopAnim(); return; }
+        if (playing) { stopAnim(); return; }
         if (currentStep >= maxSteps - 1) renderStep(0);
+        playing = true;
         playBtn.textContent = 'Pause';
         scheduleNextFrame();
       });
@@ -351,5 +353,17 @@
     }
   }
 
-  document.querySelectorAll('[data-verification-replay]').forEach(host => setupVerificationReplay(host));
+  const hosts = document.querySelectorAll('[data-verification-replay]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        io.unobserve(entry.target);
+        setupVerificationReplay(entry.target);
+      }
+    }, {rootMargin: '300px'});
+    hosts.forEach(host => io.observe(host));
+  } else {
+    hosts.forEach(host => setupVerificationReplay(host));
+  }
 })();

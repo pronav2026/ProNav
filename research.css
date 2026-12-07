@@ -1578,8 +1578,8 @@ html[data-theme="dark"] .delta-badge { color: #b4eedb; }
   min-height: 440px;
   background: #f7f7f7;
 }
-.rr-pane-map canvas { width: 100%; height: 100%; display: block; cursor: grab; }
-.rr-pane-map canvas:active { cursor: grabbing; }
+.rr-pane-map > canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+.rr-pane-map > canvas:active { cursor: grabbing; }
 .rr-pip-rgb {
   position: absolute;
   right: 14px;
@@ -1593,7 +1593,7 @@ html[data-theme="dark"] .delta-badge { color: #b4eedb; }
   box-shadow: 0 10px 26px rgba(15, 23, 42, .24);
   z-index: 3;
 }
-.rr-pip-rgb img { width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(1.24) contrast(1.06) saturate(1.06); }
+.rr-pip-rgb img, .rr-pip-rgb canvas { width: 100%; height: 100%; object-fit: cover; display: block; cursor: default; filter: brightness(1.24) contrast(1.06) saturate(1.06); }
 .rr-pip-rgb .rr-badge {
   top: 6px;
   left: 6px;
