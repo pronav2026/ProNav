@@ -686,12 +686,15 @@
       const [list, showcase] = await Promise.all([listResponse.json(), showcaseResponse.json()]);
       manifest = list;
       showcaseData = showcase;
-      tabsEl.replaceChildren(); archiveEl.replaceChildren();
+      tabsEl.replaceChildren();
+      if (archiveEl) archiveEl.replaceChildren();
       for (const group of showcase.groups) addSelection(tabsEl, group);
-      const featured = new Set(showcase.groups.flatMap(group => group.trials.map(trial => trial.id)));
-      for (const item of manifest.filter(item => !featured.has(item.id))) {
-        addSelection(archiveEl, {id: item.id, title: item.title,
-          description: `${item.title} — ${item.subtitle}`, trials: [{id: item.id}]});
+      if (archiveEl) {
+        const featured = new Set(showcase.groups.flatMap(group => group.trials.map(trial => trial.id)));
+        for (const item of manifest.filter(item => !featured.has(item.id))) {
+          addSelection(archiveEl, {id: item.id, title: item.title,
+            description: `${item.title} — ${item.subtitle}`, trials: [{id: item.id}]});
+        }
       }
       if (showcase.groups.length) selectGroup(showcase.groups[0]);
     } catch (error) {
