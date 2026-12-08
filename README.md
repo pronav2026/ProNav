@@ -2,7 +2,7 @@
 
 A lightweight static project website for:
 
-**ProNav: A Structured Commonsense-Prior Strategy for Zero-Shot Object Navigation**
+**ProNav: Structured Commonsense Priors for Room-Conditioned Zero-Shot Object Navigation**
 
 ## Preview locally
 
@@ -17,7 +17,7 @@ Use a static server with HTTP byte-range support to verify seeking in the projec
 
 ## Media and results
 
-- `assets/research/pronav-film.mp4` comes from the 2:35 Remotion export in `videoo/pronav-remotion` in the research workspace. The Chinese track is converted from the accompanying SRT.
+- `assets/research/pronav-film.mp4` comes from the 4:35 Remotion export in `videoo/pronav-remotion` in the research workspace. The Chinese track is converted from the accompanying SRT.
 - The interactive replays draw routes and poses in the browser using recorded HM3Dv2 maps and trajectories. The slider visits every third recorded step, plus bookmarked actions and each run's final step. The mapping replay gives each layer one third of the playback unless a visitor selects a layer. The Adaptive Density tab opens at the living-room comparison. The Travel Cost tab overlays the graph on the cost-enabled run. Nodes use the in-room cells nearest the region centroids, and edges follow the policy's eight-neighbor adjacency rule.
 - Regenerate `assets/replays` from the recorded map arrays with `python3 scripts/export-replays.py /path/to/research/checkout`. The exporter requires Pillow, NumPy, and SciPy. The Remotion project's `public/provenance.json` records the source episodes.
 - Regenerate the bed replay's dashed HM3D room outlines with `python3 scripts/export-room-reference.py /path/to/research/checkout` in the manuscript figure environment. The labels use HM3D region IDs.

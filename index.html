@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css?v=research-film" />
-  <link rel="stylesheet" href="research.css?v=opt-20261207" />
+  <link rel="stylesheet" href="research.css?v=opt-20261208" />
   <script src="research.js?v=opt-20261207" defer></script>
   <script src="replay.js?v=opt-20261207" defer></script>
   <script src="verification-replay.js?v=opt-20261207" defer></script>
@@ -57,12 +57,12 @@
 
     <div class="paper-resources page-width">
       <details id="film" class="research-details">
-        <summary>Project film <small>3 min 08 sec</small></summary>
+        <summary>Project film <small>3 min 05 sec</small></summary>
         <figure class="film-player">
-          <video controls playsinline preload="none" poster="assets/research/film-cover.jpg?v=film-v2-20261207" aria-label="ProNav research film">
-            <source src="assets/research/pronav-film.mp4?v=film-v2-20261207" type="video/mp4" />
-            <track kind="subtitles" label="简体中文" srclang="zh-Hans" src="assets/research/pronav-zh.vtt?v=film-v2-20261207" />
-            <a href="assets/research/pronav-film.mp4?v=film-v2-20261207">Download the project film</a>
+          <video controls playsinline preload="none" poster="assets/research/film-cover.jpg?v=motivation-20261208-ba85adf1e643" aria-label="ProNav research film">
+            <source src="assets/research/pronav-film.mp4?v=motivation-20261208-ba85adf1e643" type="video/mp4" />
+            <track kind="subtitles" label="简体中文" srclang="zh-Hans" src="assets/research/pronav-zh.vtt?v=motivation-20261208-ba85adf1e643" />
+            <a href="assets/research/pronav-film.mp4?v=motivation-20261208-ba85adf1e643">Download the project film</a>
           </video>
         </figure>
       </details>
@@ -98,8 +98,8 @@
 
         <div class="task-io-card task-io-outputs">
           <h3>When does a search succeed?</h3>
-          <p>The robot moves forward, turns, and chooses when to stop. A successful run ends near an instance of the requested object.</p>
-          <p>Success rate (SR) counts how often it succeeds. Success weighted by path length (SPL) also rewards a short route.</p>
+          <p>The robot moves, turns, and stops near an instance of the requested object.</p>
+          <p>SR measures success rate; SPL also rewards shorter paths.</p>
         </div>
       </div>
 
@@ -115,7 +115,7 @@
             </figure>
             <div class="badcase-body">
               <h4>Searching the wrong rooms</h4>
-              <p>Without room priors, the robot spends its search budget sweeping low-probability areas. When time runs out, the TV is still 17.9 m away.</p>
+              <p>Without room priors, the robot spends 83.8 m sweeping unlikely areas while the TV remains 17.9 m away.</p>
               <a class="badcase-link" href="#case-priority">Compare room priorities</a>
             </div>
           </article>
@@ -127,7 +127,7 @@
             </figure>
             <div class="badcase-body">
               <h4>Recrossing doorways</h4>
-              <p>Two frontiers can both look promising. Ignoring the route between them sends the robot back through the same doorway during a toilet search.</p>
+              <p>Ignoring cross-room travel cost bounces the robot back through the same doorway over 69.5 m.</p>
               <a class="badcase-link" href="#case-topology">Compare routes</a>
             </div>
           </article>
@@ -139,7 +139,7 @@
             </figure>
             <div class="badcase-body">
               <h4>Stopping at a look-alike</h4>
-              <p>An ambiguous camera view is enough to trigger a bed detection. The robot stops before it can check the object from another angle.</p>
+              <p>An ambiguous view triggers a false bed detection 20.9 m short of the target without a second-view check.</p>
               <a class="badcase-link" href="#target-check">See how ProNav verifies a target</a>
             </div>
           </article>
@@ -150,7 +150,7 @@
     <section id="method" class="research-section page-width">
       <div class="section-heading">
         <h2>Room-guided exploration and target verification</h2>
-        <p>ProNav encodes commonsense knowledge as target–room priors, physical size bounds, and confusable categories before navigation. Online visual evidence and room priors guide where and how thoroughly to search, while travel cost ranks the next frontier. Multi-view observations and scale checks determine when to inspect a candidate, reject it, or confirm the target.</p>
+        <p>ProNav compiles target–room priors, physical scale bounds, and confusable categories once offline. Online, it ranks frontiers by room utility and cross-room travel cost, then checks multi-view 3D size before stopping.</p>
       </div>
       <figure id="project-figure" class="research-media architecture-figure">
         <a href="assets/research/pronav-architecture.png?v=543eff779e23" aria-label="Open the full-resolution ProNav architecture">
@@ -191,7 +191,7 @@
       <article id="room-prior" class="method-story">
         <div class="section-heading">
           <h3>How rooms guide the next move</h3>
-          <p>Each paired replay below holds perception, mapping, and target verification fixed while toggling a single room-level exploration component.</p>
+          <p>Each replay keeps perception and stopping fixed while toggling one exploration component.</p>
         </div>
 
         <div id="frontier-search" class="advantages-stack" aria-label="Room-conditioned search comparisons">
@@ -204,9 +204,9 @@
                 <button type="button" data-case-choice="priority_ef3" aria-pressed="false">Case 3</button>
               </div>
             </div>
-            <p class="case-summary" data-case-summary="priority_q5q">Enabling target–room priors focuses search on the bedroom and finds the bed in <strong>11.7 m</strong>, compared with <strong>38.9 m</strong> across seven rooms under equal room priors.</p>
-            <p class="case-summary" data-case-summary="priority_nfv" hidden>The bedroom takes priority as the map grows. The robot travels <strong>9.5 m</strong> to the bed. With equal priors it also sweeps the living and kitchen areas, covering <strong>36.7 m</strong>.</p>
-            <p class="case-summary" data-case-summary="priority_ef3" hidden>Giving living areas higher priority shortens the route to the TV from <strong>47.0 m</strong> with equal priors to <strong>27.6 m</strong>.</p>
+            <p class="case-summary" data-case-summary="priority_q5q">Bed found in <strong>11.7 m</strong> directly from the bedroom vs. <strong>38.9 m</strong> across seven rooms under equal priors.</p>
+            <p class="case-summary" data-case-summary="priority_nfv" hidden>Bed found in <strong>9.5 m</strong> vs. <strong>36.7 m</strong> after sweeping living and kitchen rooms.</p>
+            <p class="case-summary" data-case-summary="priority_ef3" hidden>TV found in <strong>27.6 m</strong> vs. <strong>47.0 m</strong> under equal room priors.</p>
             <div class="interactive-replay" data-replay="priority_q5q" aria-label="Interactive room priority comparison">
               <p>Loading interactive maps…</p>
             </div>
@@ -221,9 +221,9 @@
                 <button type="button" data-case-choice="density_ziu25" aria-pressed="false">Case 3</button>
               </div>
             </div>
-            <p class="case-summary" data-case-summary="density">Adaptive frontier spacing sparsifies frontiers when room prior and type confidence are both low while keeping fine search elsewhere, reaching the bed in <strong>22.2 m</strong> versus <strong>38.4 m</strong> with fine sampling everywhere.</p>
-            <p class="case-summary" data-case-summary="density_5cd27" hidden>Adaptive frontier spacing avoids redundant sweeps across shared rooms and reaches the bed in <strong>31.5 m</strong>, compared with <strong>47.5 m</strong> under fixed fine sampling.</p>
-            <p class="case-summary" data-case-summary="density_ziu25" hidden>Coarser frontier spacing in low-prior, low-confidence regions shortens the route to the toilet from <strong>29.4 m</strong> to <strong>20.7 m</strong>.</p>
+            <p class="case-summary" data-case-summary="density">Coarser spacing in low-utility rooms finds the bed in <strong>22.2 m</strong> vs. <strong>38.4 m</strong> with dense sampling everywhere.</p>
+            <p class="case-summary" data-case-summary="density_5cd27" hidden>Skipping redundant sweeps cuts the bed route from <strong>47.5 m</strong> to <strong>31.5 m</strong>.</p>
+            <p class="case-summary" data-case-summary="density_ziu25" hidden>Adaptive frontier spacing reaches the toilet in <strong>20.7 m</strong> vs. <strong>29.4 m</strong>.</p>
             <div class="interactive-replay" data-replay="density" aria-label="Interactive adaptive density comparison">
               <p>Loading interactive maps…</p>
             </div>
@@ -238,9 +238,9 @@
                 <button type="button" data-case-choice="topology_cr26" aria-pressed="false">Case 3</button>
               </div>
             </div>
-            <p class="case-summary" data-case-summary="topology">Adding the cached room-graph travel cost to frontier ranking avoids unnecessary doorway backtracking, shortening the route to the toilet from <strong>74.1 m</strong> to <strong>22.0 m</strong>.</p>
-            <p class="case-summary" data-case-summary="topology_gla4" hidden>Accounting for cross-room travel cost reaches the potted plant in <strong>24.4 m</strong>, compared with <strong>46.3 m</strong> when travel cost is ignored.</p>
-            <p class="case-summary" data-case-summary="topology_cr26" hidden>Penalizing cross-room travel reaches the chair across five connected rooms in <strong>14.5 m</strong>, whereas ignoring travel cost wanders for <strong>66.2 m</strong> without finding the chair.</p>
+            <p class="case-summary" data-case-summary="topology">Room-graph travel cost avoids doorway oscillation and cuts the toilet path from <strong>74.1 m</strong> to <strong>22.0 m</strong>.</p>
+            <p class="case-summary" data-case-summary="topology_gla4" hidden>Cross-room travel cost reaches the plant in <strong>24.4 m</strong> vs. <strong>46.3 m</strong>.</p>
+            <p class="case-summary" data-case-summary="topology_cr26" hidden>Penalizing cross-room travel reaches the chair in <strong>14.5 m</strong> across five rooms; without it, the robot wanders <strong>66.2 m</strong> without success.</p>
             <div class="interactive-replay" data-replay="topology" aria-label="Interactive travel cost comparison">
               <p>Loading interactive maps…</p>
             </div>
@@ -251,7 +251,7 @@
       <article id="target-check" class="verification-story">
         <div class="section-heading">
           <h3>Verify the target before stopping</h3>
-          <p>Open-vocabulary detectors frequently fire on partial edges or oversized look-alikes. Instead of stopping immediately, ProNav runs a four-step loop: spot a partial fragment, move closer to inspect, reject scale-implausible look-alikes, and confirm only when multi-view 3D size matches the category.</p>
+          <p>Open-vocabulary detectors often fire on partial edges or oversized look-alikes; ProNav inspects small fragments up close and checks multi-view 3D size before stopping.</p>
         </div>
 
         <div class="verification-replay" data-verification-replay aria-label="Paired 3D verification comparison: ProNav versus scale check disabled">
@@ -261,21 +261,21 @@
         <div class="regime-strip" aria-label="Three closed-loop verification regimes">
           <div class="regime-card regime-card--inspect">
             <strong>1. Active Inspection</strong>
-            <span>Partial or undersized candidates keep the current room active so the robot approaches for a fuller view instead of stopping prematurely.</span>
+            <span>Small fragments keep the room active for a closer look.</span>
           </div>
           <div class="regime-card regime-card--confirm">
             <strong>2. Confirm &amp; Stop</strong>
-            <span>Multi-view 3D observations matching the category scale bounds and fused score confirm the target and issue <code>Stop</code>.</span>
+            <span>Scale-matched candidates above the 0.60 score trigger <code>Stop</code>.</span>
           </div>
           <div class="regime-card regime-card--suppress">
             <strong>3. Suppression</strong>
-            <span>Oversized surfaces and confusable look-alike categories are filtered out as distractors rather than ending the episode.</span>
+            <span>Oversized regions and confusable labels are rejected as distractors.</span>
           </div>
         </div>
 
         <details class="research-details score-details">
           <summary>Candidate verification rules and scores</summary>
-          <p class="case-note">Scale-aware gating checks each candidate’s horizontal 3D convex hull against category area bounds: undersized views (<i>A</i> &lt; <i>A</i><sub>min</sub>) retain room priority (<i>χ</i><sub>cand</sub> = 1) for close inspection, oversized surfaces (<i>A</i> &gt; <i>A</i><sub>max</sub>) or confusable categories are suppressed, and stopping requires a fused score ≥ 0.60 combining 30% detection confidence and 70% hull-scale similarity.</p>
+          <p class="case-note">Each candidate’s 3D convex-hull area <i>A</i> is checked against bounds [<i>A</i><sub>min</sub>, <i>A</i><sub>max</sub>]: undersized detections keep <i>χ</i><sub>cand</sub> = 1 for inspection, oversized surfaces or confusable labels are suppressed, and stopping requires fused score ≥ 0.60 (0.30 detection + 0.70 scale similarity).</p>
           <div class="research-table-wrap" tabindex="0" role="region" aria-label="Verification score components">
             <table class="research-table">
               <thead><tr><th scope="col">Episode candidate</th><th scope="col">3D Hull Area</th><th scope="col">Detection</th><th scope="col">Size sim.</th><th scope="col">Fused score</th><th scope="col">Regime</th></tr></thead>
@@ -293,7 +293,7 @@
     <section id="simulation" class="research-section page-width">
       <div class="section-heading">
         <h2>Navigation performance</h2>
-        <p>Across three benchmarks, controlled ablations isolate room-level exploration under frozen perception, verify transfer to VLFM and across foundation models, and evaluate stopping accuracy.</p>
+        <p>Controlled ablations under frozen perception, cross-pipeline transfer to VLFM, backbone swaps, and stopping accuracy across three benchmarks.</p>
       </div>
 
       <div class="results-pair">
@@ -309,7 +309,7 @@
               </tbody>
             </table>
           </div>
-          <p class="case-note">Paired episodes, seed 1; perception, mapping, verification, and control are held fixed. Differences are in percentage points.</p>
+          <p class="case-note">Seed 1 paired runs with frozen perception.</p>
         </div>
         <div class="result-panel">
           <h3>Full system across three seeds</h3>
@@ -340,7 +340,7 @@
               </tbody>
             </table>
           </div>
-          <p class="case-note">Plugging ProNav's room-prior module into an otherwise unchanged VLFM pipeline raises SR and SPL on every benchmark (Table II Panel C).</p>
+          <p class="case-note">Adding the room-prior module raises SR and SPL on every benchmark.</p>
         </div>
         <div class="result-panel">
           <h3>Foundation-model swaps (no retuning)</h3>
@@ -355,7 +355,7 @@
               </tbody>
             </table>
           </div>
-          <p class="case-note">All drop-in LLM and VLM swaps stay clearly above w/o room policy without retuning thresholds.</p>
+          <p class="case-note">Zero threshold retuning across drop-in LLM/VLM swaps.</p>
         </div>
       </div>
       <details class="research-details archive-details benchmark-archive" id="benchmark-settings">
@@ -386,7 +386,7 @@
 </figure>
           <div class="benchmark-methods">
         <h3>Published method comparison</h3>
-        <p class="case-note">Each cell gives SR / SPL (%), following Table I. * marks reproduced VLFM and ApexNav results. Other baselines are reported in prior work. Same-floor episodes use |Δy| ≤ 1.25 m. A dash marks an unreported result.</p>
+        <p class="case-note">SR / SPL (%). * marks reproduced VLFM and ApexNav runs; same-floor episodes use |Δy| ≤ 1.25 m; — indicates unreported.</p>
         <div class="research-table-wrap" tabindex="0" role="region" aria-label="Published simulation methods">
           <table class="research-table paper-comparison">
             <thead><tr><th scope="col">Method</th><th scope="col">Training-free</th><th scope="col">HM3Dv1</th><th scope="col">HM3Dv2</th><th scope="col">MP3D</th></tr></thead>
@@ -417,7 +417,7 @@
       <article id="verification-results" class="evaluation-story">
         <div class="section-heading">
           <h3>Target verification accuracy</h3>
-          <p>Hull-scale verification reduces false stops across all three benchmarks while retaining high post-detection recall. These Seed-1 comparisons follow Table III, with SR computed from successful episodes over all episodes.</p>
+          <p>3D hull-scale checks cut false stops by 28–42% across all three benchmarks without hurting recall.</p>
         </div>
           <div class="research-table-wrap" tabindex="0" role="region" aria-label="Benchmark stopping accuracy">
             <table class="research-table">
@@ -479,8 +479,8 @@
         <div class="mf3d-milestones" data-mf3d-milestones role="group" aria-label="Jump to milestone steps"></div>
 
         <details class="rr-archive mf3d-video-details">
-          <summary>Recorded MP4 video &amp; 5 milestone snapshots (archived 226-step capture · mL8ThkuaVTM)</summary>
-          <p class="case-note">Archived capture on HM3D scene <code>mL8ThkuaVTM</code> · target: toilet · 226 steps (interactive 3D trajectory above: 211 steps · floor-height change: −2.60 m · final goal distance: 0.054 m).</p>
+          <summary>Recorded capture &amp; milestone snapshots</summary>
+          <p class="case-note">Archived capture on <code>mL8ThkuaVTM</code> (target: toilet, −2.60 m across floors).</p>
           <div class="video-grid" style="margin-top: 12px;">
             <article data-result="success" style="grid-column: 1 / -1;">
               <p class="archive-result">Archived capture · 226 steps · 2 floors · 23.8–25.5 m · SPL 44.9%</p>
@@ -503,9 +503,8 @@
       <article id="prior-recovery" class="method-story robustness-story">
         <div class="section-heading">
           <h3>What if the room prior is wrong?</h3>
-          <p>Inverting the priors drops the bedroom weight from 0.95 to 0.05. The robot searches other rooms first. As their frontiers run out, deferred rooms can regain priority. The robot eventually reaches the same bed by a longer route.</p>
+          <p>Inverting the bedroom weight from 0.95 to 0.05 makes the robot search other rooms first; once their frontiers finish, deferred rooms reactivate, retaining <strong>75.3% success</strong> on HM3Dv2.</p>
         </div>
-        <p class="case-note">Across HM3Dv2, fully inverted room priors retain <strong>75.3% success</strong>.</p>
         <div class="interactive-replay" data-replay="recovery" aria-label="Interactive prior-inversion robustness replay">
           <p>Loading interactive maps…</p>
         </div>
@@ -551,7 +550,7 @@
       </article>
       <div class="real-replay-block" id="real-world-replays">
         <div class="rr-study-summary">
-          <p>Cross-room Hard trials (n = 48, Mecanum) · All 72 include 24 single-room Easy trials on XLeRobot (100% for all methods)</p>
+          <p>48 Hard cross-room trials (Mecanum) + 24 Easy trials (XLeRobot, 100% all methods)</p>
           <dl class="rr-study-results" aria-label="Paired cross-room search results">
             <div><dt>ProNav</dt><dd><strong>81.3% (39 / 48)</strong><span>Hard SPL 0.34 · All 87.5% (0.50)</span></dd></div>
             <div><dt>ApexNav</dt><dd><strong>70.8% (34 / 48)</strong><span>Hard SPL 0.28 · All 80.6% (0.47)</span></dd></div>
@@ -560,7 +559,7 @@
         </div>
         <div class="real-replay-head">
           <div>
-            <p data-rr-subtitle>Select a real-robot trial to inspect online 3D mapping, room priors, and synchronized first-person observations.</p>
+            <p data-rr-subtitle>Inspect online 3D maps, room priors, and synchronized RGB views per trial.</p>
           </div>
           <div class="rr-layer-group" role="group" aria-label="Real-world map layer">
             <button type="button" class="rr-layer-btn active" data-rr-layer="value">Value</button>
@@ -587,7 +586,7 @@
           <input type="range" class="rr-scrubber" data-rr-scrubber min="0" max="1" value="0" aria-label="Real-world replay step" disabled />
           <output class="rr-meta" data-rr-meta>Loading…</output>
         </div>
-        <p class="rr-note"><em>All human faces, institutional logos, and wall plaques in first-person frames have been mosaicked for anonymity.</em></p>
+        <p class="rr-note"><em>Faces, logos, and wall plaques are blurred for anonymity.</em></p>
       </div>
     </section>
   </main>

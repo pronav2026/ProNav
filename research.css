@@ -459,7 +459,7 @@ html[data-theme="dark"] .research-page {
 .case-note {
   margin: 0.7rem 0 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.93rem;
   line-height: 1.55;
 }
 
@@ -1119,14 +1119,14 @@ html[data-theme="dark"] .delta-badge { color: #b4eedb; }
 }
 .badcase-body p {
   margin: 0;
-  font-size: 0.86rem;
-  line-height: 1.48;
+  font-size: 0.93rem;
+  line-height: 1.52;
   color: var(--muted);
   flex: 1;
 }
 .badcase-link {
   margin-top: 4px;
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--blue);
   text-decoration: none;
@@ -1328,17 +1328,17 @@ html[data-theme="dark"] .delta-badge { color: #b4eedb; }
   margin-top: 16px;
 }
 .regime-card {
-  padding: 11px 13px;
+  padding: 13px 16px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fafcfb;
-  font-size: 0.86rem;
-  line-height: 1.45;
+  font-size: 0.93rem;
+  line-height: 1.5;
 }
 .regime-card strong {
   display: block;
   margin-bottom: 4px;
-  font-size: 0.9rem;
+  font-size: 0.96rem;
 }
 .regime-card--inspect { border-top: 3px solid #d4882a; }
 .regime-card--confirm { border-top: 3px solid #007465; }
@@ -1407,7 +1407,7 @@ html[data-theme="dark"] .delta-badge { color: #b4eedb; }
 .rr-study-results dt { font-size: .9rem; font-weight: 600; }
 .rr-study-results dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0; }
 .rr-study-results strong { font-size: 1.3rem; color: var(--ink); }
-.rr-study-results dd span { font-size: .85rem; color: var(--muted); white-space: nowrap; }
+.rr-study-results dd span { font-size: .9rem; color: var(--muted); white-space: nowrap; }
 .real-replay-head {
   display: flex;
   flex-wrap: wrap;
@@ -1645,7 +1645,7 @@ html[data-theme="dark"] .delta-badge { color: #b4eedb; }
 }
 .rr-note {
   margin: 8px 0 0;
-  font-size: .78rem;
+  font-size: .86rem;
   color: var(--muted);
   text-align: right;
 }
